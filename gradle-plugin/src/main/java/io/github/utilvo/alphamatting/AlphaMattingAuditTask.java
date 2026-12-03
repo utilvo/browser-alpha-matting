@@ -33,20 +33,51 @@ import java.util.stream.Stream;
  */
 public abstract class AlphaMattingAuditTask extends DefaultTask {
 
+    /**
+     * Default task constructor injected by Gradle.
+     */
+    public AlphaMattingAuditTask() {
+    }
+
+    /**
+     * Input directory scanned recursively for {@code .png} files.
+     *
+     * @return input directory property
+     */
     @InputDirectory
     @Optional
     @PathSensitive(PathSensitivity.RELATIVE)
     public abstract DirectoryProperty getAssetsDir();
 
+    /**
+     * Destination JSON audit report file.
+     *
+     * @return output report regular file property
+     */
     @OutputFile
     public abstract RegularFileProperty getReportFile();
 
+    /**
+     * Maximum tolerated ratio of zero-alpha pixels containing non-zero RGB bytes.
+     *
+     * @return leak ratio threshold property
+     */
     @Input
     public abstract Property<Double> getMaxZeroAlphaLeakRatio();
 
+    /**
+     * Whether to throw {@link GradleException} when dirty zero-alpha files are detected.
+     *
+     * @return fail-on-dirty boolean property
+     */
     @Input
     public abstract Property<Boolean> getFailOnDirtyZeroAlpha();
 
+    /**
+     * Executes the recursive PNG inspection and writes the deterministic JSON report.
+     *
+     * @throws IOException if reading an input PNG or writing the JSON report fails
+     */
     @TaskAction
     public void auditAssets() throws IOException {
         List<File> pngFiles = new ArrayList<>();
@@ -65,8 +96,7 @@ public abstract class AlphaMattingAuditTask extends DefaultTask {
         StringBuilder entriesJson = new StringBuilder();
         int dirtyFiles = 0;
 
-        for (int idx = 0; idx < pngFiles.size(); idx++) {
-            File file = pngFiles.get(idx);
+        for (File file : pngFiles) {
             BufferedImage img = ImageIO.read(file);
             if (img == null) {
                 continue;

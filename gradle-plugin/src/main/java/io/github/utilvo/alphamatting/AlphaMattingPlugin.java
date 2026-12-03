@@ -3,12 +3,18 @@ package io.github.utilvo.alphamatting;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
-import org.gradle.api.provider.Provider;
 
 /**
- * Registers the {@code alphaMatting} DSL extension and {@code auditAlphaMatting} verification task.
+ * Registers the {@code alphaMatting} DSL extension along with the
+ * {@code auditAlphaMatting} and {@code sanitizeZeroAlphaPngs} tasks.
  */
 public class AlphaMattingPlugin implements Plugin<Project> {
+
+    /**
+     * Default plugin constructor instantiated by Gradle.
+     */
+    public AlphaMattingPlugin() {
+    }
 
     @Override
     public void apply(Project project) {
@@ -22,6 +28,9 @@ public class AlphaMattingPlugin implements Plugin<Project> {
         extension.getReportFile().convention(
                 project.getLayout().getBuildDirectory().file("reports/alpha-matting/audit-report.json")
         );
+        extension.getSanitizedOutputDir().convention(
+                project.getLayout().getBuildDirectory().dir("generated/sanitized-rgba-assets")
+        );
         extension.getMaxZeroAlphaLeakRatio().convention(0.05);
         extension.getFailOnDirtyZeroAlpha().convention(false);
 
@@ -32,6 +41,13 @@ public class AlphaMattingPlugin implements Plugin<Project> {
             task.getReportFile().set(extension.getReportFile());
             task.getMaxZeroAlphaLeakRatio().set(extension.getMaxZeroAlphaLeakRatio());
             task.getFailOnDirtyZeroAlpha().set(extension.getFailOnDirtyZeroAlpha());
+        });
+
+        project.getTasks().register("sanitizeZeroAlphaPngs", AlphaMattingSanitizeTask.class, task -> {
+            task.setGroup("build");
+            task.setDescription("Clears residual RGB bytes on alpha==0 pixels in PNG assets to prevent GPU texture bleeding.");
+            task.getAssetsDir().set(extension.getAssetsDir());
+            task.getSanitizedOutputDir().set(extension.getSanitizedOutputDir());
         });
     }
 }

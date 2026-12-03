@@ -10,8 +10,8 @@ public final class RgbaDecontaminationMath {
     }
 
     /**
-     * Unmixes an observed composite channel value C = alpha * F + (1 - alpha) * B
-     * to recover the uncontaminated foreground channel F in [0, 255].
+     * Unmixes an observed composite channel value {@code C = alpha * F + (1 - alpha) * B}
+     * to recover the uncontaminated foreground channel {@code F} in {@code [0, 255]}.
      *
      * @param observedChannel   Observed channel intensity [0..255]
      * @param backgroundChannel Estimated background intensity [0..255]
@@ -38,7 +38,13 @@ public final class RgbaDecontaminationMath {
     }
 
     /**
-     * Computes composite residual error |C - (alpha * F + (1 - alpha) * B)| in [0.0, 255.0].
+     * Computes composite residual error {@code |C - (alpha * F + (1 - alpha) * B)|} in {@code [0.0, 255.0]}.
+     *
+     * @param observed   Observed composite channel byte [0..255]
+     * @param foreground Foreground channel byte [0..255]
+     * @param background Background channel byte [0..255]
+     * @param alphaByte  Alpha byte [0..255]
+     * @return Absolute compositing residual in [0.0, 255.0]
      */
     public static double compositeResidual(int observed, int foreground, int background, int alphaByte) {
         double alpha = clampByte(alphaByte) / 255.0;
@@ -46,6 +52,12 @@ public final class RgbaDecontaminationMath {
         return Math.abs(observed - predicted);
     }
 
+    /**
+     * Clamps an integer channel value into the 8-bit unsigned byte range {@code [0, 255]}.
+     *
+     * @param value Unclamped channel integer
+     * @return Clamped byte value in [0..255]
+     */
     public static int clampByte(int value) {
         return Math.max(0, Math.min(255, value));
     }

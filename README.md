@@ -6,10 +6,11 @@
 
 Zero-dependency JavaScript & TypeScript computer-vision SDK for **100% client-side image background removal** inside browser memory—combining off-main-thread WebGPU/WebAssembly neural saliency masks (`briaai/RMBG-1.4`) with Euclidean sRGB & perceptual CIE76 $L^*a^*b^*$ color-keying, edge-guided Joint Bilateral 4K upsampling, separable $O(W \cdot H)$ morphology, and iterative foreground color decontamination.
 
-### Live Interactive Demos
+### Live Interactive Demos & Build Integrations
 
 - **GitHub Pages Kernel & Live WebGPU `RMBG-1.4` Sandbox:** **[https://utilvo.github.io/browser-alpha-matting/](https://utilvo.github.io/browser-alpha-matting/)** *(upload any photo directly on GitHub Pages to run `briaai/RMBG-1.4` + Hybrid Counter Matting in your browser)*
 - **Full Production Studio Reference (Brush, Batch ZIP, Backdrops):** **[https://utilvo.com/background-remover](https://utilvo.com/background-remover)**
+- **Gradle Build Plugin (`io.github.utilvo.alpha-matting` `v1.1.3`):** Jump directly to **[Gradle Plugin Kotlin & Groovy DSL Documentation](#gradle-build-plugin-iogithubutilvoalpha-matting)** or [`gradle-plugin/README.md`](./gradle-plugin/README.md)
 
 ---
 
@@ -27,6 +28,10 @@ browser-alpha-matting/
 ├── examples/
 │   ├── logo-counter-carving.mjs     # Runnable Node.js BFS counter-detection & Lab demo
 │   └── webgpu-worker-pipeline.js    # Complete HTML5 Canvas + Transferable Worker pipeline
+├── gradle-plugin/                   # Gradle 7.6+/8.x build plugin (io.github.utilvo.alpha-matting)
+│   ├── build.gradle                 # Plugin publishing & Configuration Cache declaration
+│   ├── README.md                    # Standalone Gradle plugin manual
+│   └── src/                         # AlphaMattingPlugin, AuditTask, SanitizeTask & JUnit 5 tests
 ├── src/
 │   ├── worker/
 │   │   ├── bridge.js                # Zero-copy Transferable ArrayBuffer Web Worker bridge
@@ -135,12 +140,69 @@ const feathered = featherAlphaSeparable(shiftAlphaBoundary(fused, width, height,
 const cleanRgba = decontaminateForegroundColors(sourceRgba, feathered, width, height, 3);
 ```
 
+---
+
+## Gradle Build Plugin (`io.github.utilvo.alpha-matting`)
+
+For **Java**, **Kotlin**, **Android**, **Compose Multiplatform**, and **LibGDX / LWJGL** builds, the repository includes a zero-dependency, Configuration-Cache-compatible Gradle plugin (`gradle-plugin/`) that audits 32-bit unassociated RGBA PNG assets (`ISO/IEC 15948`) for semi-transparent trimap boundary ratios and losslessly clears hidden RGB color bytes on `alpha == 0` pixels—preventing GPU bilinear texture-atlas color bleeding and improving DEFLATE compressibility.
+
+- **Plugin ID:** `io.github.utilvo.alpha-matting`
+- **Latest Version:** `1.1.3` (Java 11+, Gradle 7.6+ / 8.x, Configuration Cache `true`)
+
+### Kotlin DSL (`build.gradle.kts`)
+
+```kotlin
+plugins {
+    id("io.github.utilvo.alpha-matting") version "1.1.3"
+}
+
+alphaMatting {
+    assetsDir.set(layout.projectDirectory.dir("src/main/resources"))
+    reportFile.set(layout.buildDirectory.file("reports/alpha-matting/audit-report.json"))
+    sanitizedOutputDir.set(layout.buildDirectory.dir("generated/sanitized-rgba-assets"))
+    maxZeroAlphaLeakRatio.set(0.02)
+    failOnDirtyZeroAlpha.set(true)
+}
+```
+
+### Groovy DSL (`build.gradle`)
+
+```groovy
+plugins {
+    id 'io.github.utilvo.alpha-matting' version '1.1.3'
+}
+
+alphaMatting {
+    assetsDir = layout.projectDirectory.dir('src/main/resources')
+    reportFile = layout.buildDirectory.file('reports/alpha-matting/audit-report.json')
+    sanitizedOutputDir = layout.buildDirectory.dir('generated/sanitized-rgba-assets')
+    maxZeroAlphaLeakRatio = 0.05d
+    failOnDirtyZeroAlpha = true
+}
+```
+
+### Extension Properties & Tasks
+
+| Property | Gradle Type | Default Value | Description |
+| :--- | :--- | :--- | :--- |
+| `assetsDir` | `DirectoryProperty` | `src/main/resources` (if present) | Root directory scanned recursively for `.png` files. |
+| `reportFile` | `RegularFileProperty` | `build/reports/alpha-matting/audit-report.json` | Destination JSON report emitted by `auditAlphaMatting`. |
+| `sanitizedOutputDir` | `DirectoryProperty` | `build/generated/sanitized-rgba-assets` | Destination directory where cleaned `.png` files are written by `sanitizeZeroAlphaPngs`. |
+| `maxZeroAlphaLeakRatio` | `Property<Double>` | `0.05` (`5.0%`) | Threshold ratio (`dirtyZeroAlphaPixels / transparentPixels`) above which a PNG is flagged dirty. |
+| `failOnDirtyZeroAlpha` | `Property<Boolean>` | `false` | Throws `GradleException` during `auditAlphaMatting` if any PNG exceeds `maxZeroAlphaLeakRatio`. |
+
+- **`./gradlew auditAlphaMatting`** (`verification` group): Scans all `.png` files under `assetsDir`, computes `opaquePixels`, `trimapBoundaryPixels`, `transparentPixels`, `trimapRatio`, and `zeroAlphaRgbLeakRatio`, writes a deterministic JSON report, and optionally fails CI builds.
+- **`./gradlew sanitizeZeroAlphaPngs`** (`build` group): Clears leaked RGB channels on `alpha == 0` pixels (`0x00RRGGBB -> 0x00000000`) while keeping `1 <= alpha <= 255` pixels bit-exact.
+
+---
+
 ## Running Tests & Benchmarks
 
 ```bash
 npm test
 npm run bench
 node examples/logo-counter-carving.mjs
+cd gradle-plugin && gradle test javadoc
 ```
 
 ## License
