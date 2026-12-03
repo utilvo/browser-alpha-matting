@@ -1,4 +1,6 @@
 node_modules/
+gradle-plugin/.gradle/
+gradle-plugin/build/
 coverage/
 .DS_Store
 *.log
