@@ -1,0 +1,65 @@
+cabal-version:      2.4
+name:               browser-alpha-matting
+version:            0.1.0.0
+synopsis:           Pure Haskell alpha matting, halo decontamination, and DICOM calibration
+description:
+  Pure Haskell 2010 implementation of deterministic alpha-matting kernels for
+  8-bit unassociated RGBA images:
+  .
+  * 3D Euclidean sRGB and CIE76 D65 L*a*b* color-key extraction with cubic
+    Hermite and quintic smoothstep transition ramps.
+  * Analytical single-pixel and iterative 8-connected foreground color-spill
+    decontamination, plus Porter-Duff over compositing and alpha premultiplication.
+  * Separable O(W*H) morphological boundary shift (dilation/erosion), two-pass
+    sliding-accumulator tent feathering, and subject bounding-box extraction.
+  * Half-pixel-aligned bilinear and Kopf et al. edge-preserving Joint Bilateral
+    alpha upsampling guided by native RGBA imagery.
+  * Dual-engine neural/color-key mask fusion and BFS enclosed-counter detection.
+  * NEMA DICOM PS3.3 Section 10.7 anisotropic pixel-spacing metric geometry
+    (calibrated distance, bounding boxes, polygon area, and physical angles).
+homepage:           https://utilvo.com
+bug-reports:        https://github.com/utilvo/browser-alpha-matting/issues
+license:            MIT
+license-file:       LICENSE
+author:             Islam Ayoub
+maintainer:         info@utilvo.com
+copyright:          2026 Islam Ayoub
+category:           Graphics
+build-type:         Simple
+tested-with:        GHC == 9.4.8, GHC == 9.6.6, GHC == 9.8.2
+extra-doc-files:
+  README.md
+  CHANGELOG.md
+
+source-repository head
+  type:     git
+  location: https://github.com/utilvo/browser-alpha-matting.git
+  subdir:   haskell
+
+library
+  exposed-modules:
+    Graphics.AlphaMatting
+    Graphics.AlphaMatting.Types
+    Graphics.AlphaMatting.ColorKey
+    Graphics.AlphaMatting.Decontamination
+    Graphics.AlphaMatting.Morphology
+    Graphics.AlphaMatting.Upsample
+    Graphics.AlphaMatting.HybridFusion
+    Graphics.AlphaMatting.Calibration
+  hs-source-dirs:   src
+  default-language: Haskell2010
+  ghc-options:      -Wall -Wcompat
+  build-depends:
+    base  >= 4.14 && < 5,
+    array >= 0.5  && < 0.6
+
+test-suite browser-alpha-matting-test
+  type:             exitcode-stdio-1.0
+  main-is:          Spec.hs
+  hs-source-dirs:   test
+  default-language: Haskell2010
+  ghc-options:      -Wall -Wcompat
+  build-depends:
+    base                  >= 4.14 && < 5,
+    array                 >= 0.5  && < 0.6,
+    browser-alpha-matting

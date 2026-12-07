@@ -11,6 +11,7 @@ Zero-dependency JavaScript & TypeScript computer-vision SDK for **100% client-si
 - **GitHub Pages Kernel & Live WebGPU `RMBG-1.4` Sandbox:** **[https://utilvo.github.io/browser-alpha-matting/](https://utilvo.github.io/browser-alpha-matting/)** *(upload any photo directly on GitHub Pages to run `briaai/RMBG-1.4` + Hybrid Counter Matting in your browser)*
 - **Full Production Studio Reference (Brush, Batch ZIP, Backdrops):** **[https://utilvo.com/background-remover](https://utilvo.com/background-remover)**
 - **Gradle Build Plugin (`io.github.utilvo.alpha-matting` `v1.1.3`):** Jump directly to **[Gradle Plugin Kotlin & Groovy DSL Documentation](#gradle-build-plugin-iogithubutilvoalpha-matting)** or [`gradle-plugin/README.md`](./gradle-plugin/README.md)
+- **Pure Haskell 2010 Library (`Graphics.AlphaMatting`):** Unboxed `UArray`/`STUArray` implementation with test suite and Haddock docs in [`haskell/`](./haskell) ([`haskell/README.md`](./haskell/README.md))
 
 ---
 
@@ -32,6 +33,10 @@ browser-alpha-matting/
 │   ├── build.gradle                 # Plugin publishing & Configuration Cache declaration
 │   ├── README.md                    # Standalone Gradle plugin manual
 │   └── src/                         # AlphaMattingPlugin, AuditTask, SanitizeTask & JUnit 5 tests
+├── haskell/                         # Pure Haskell 2010 library (Graphics.AlphaMatting)
+│   ├── browser-alpha-matting.cabal  # Cabal 2.4 package (base + array boot libraries only)
+│   ├── src/Graphics/AlphaMatting*   # ColorKey, Decontamination, Morphology, Upsample, Fusion, Calibration
+│   └── test/Spec.hs                 # Deterministic pure-Haskell test suite (CI on GHC 9.4 & 9.6)
 ├── src/
 │   ├── worker/
 │   │   ├── bridge.js                # Zero-copy Transferable ArrayBuffer Web Worker bridge
