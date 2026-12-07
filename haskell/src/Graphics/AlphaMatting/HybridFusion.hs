@@ -68,8 +68,7 @@ detectEnclosedCounters threshold (AlphaMask w h arr) =
         headRef <- newSTRef (0 :: Int)
         tailRef <- newSTRef (0 :: Int)
 
-        let enqueueIfBg :: Int -> ST s ()
-            enqueueIfBg idx = do
+        let enqueueIfBg idx = do
               vis <- readArray visited idx
               when (vis == 0 && (arr ! idx) < threshold) $ do
                 writeArray visited idx 1
@@ -107,7 +106,6 @@ bfsLoop
   -> ST s ()
 bfsLoop visited queue headRef tailRef w h threshold arr = step
   where
-    tryEnqueue :: Int -> ST s ()
     tryEnqueue idx = do
       vis <- readArray visited idx
       when (vis == 0 && (arr ! idx) < threshold) $ do
@@ -116,7 +114,6 @@ bfsLoop visited queue headRef tailRef w h threshold arr = step
         writeArray queue t idx
         writeSTRef tailRef (t + 1)
 
-    step :: ST s ()
     step = do
       hd <- readSTRef headRef
       tl <- readSTRef tailRef

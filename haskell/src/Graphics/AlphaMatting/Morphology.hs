@@ -68,7 +68,6 @@ pickExtreme False a b = min a b
 foldExtremeST :: Bool -> STUArray s Int Word8 -> Int -> Int -> Int -> Int -> ST s Word8
 foldExtremeST dilate arr w x yStart yEnd = go yStart (if dilate then 0 else 255)
   where
-    go :: Int -> Word8 -> ST s Word8
     go ky acc
       | ky > yEnd = return acc
       | otherwise = do
@@ -115,7 +114,6 @@ featherAlphaSeparable rawRadius mask@(AlphaMask w h srcArr)
 accumHorizInit :: STUArray s Int Word8 -> Int -> Int -> Int -> Int -> ST s Int
 accumHorizInit buf row w rad acc0 = go 1 acc0
   where
-    go :: Int -> Int -> ST s Int
     go ix acc
       | ix > rad  = return acc
       | otherwise = do
@@ -139,7 +137,6 @@ slideHoriz srcBuf dstBuf row w rad kernelSize x acc
 accumVertInit :: STUArray s Int Word8 -> Int -> Int -> Int -> Int -> Int -> ST s Int
 accumVertInit buf x w h rad acc0 = go 1 acc0
   where
-    go :: Int -> Int -> ST s Int
     go iy acc
       | iy > rad  = return acc
       | otherwise = do

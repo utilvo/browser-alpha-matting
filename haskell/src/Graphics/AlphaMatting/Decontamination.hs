@@ -131,7 +131,6 @@ accumulateNeighbors outBuf solidBuf w h x y = go neighbors (0, 0, 0, 0)
       , nx >= 0 && nx < w
       ]
 
-    go :: [(Int, Int)] -> (Int, Int, Int, Int) -> ST s (Int, Int, Int, Int)
     go [] acc = return acc
     go ((nx, ny) : rest) acc@(rs, gs, bs, c) = do
       let nIdx = ny * w + nx
