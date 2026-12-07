@@ -117,7 +117,8 @@ accumulateNeighbors
   -> Int
   -> Int
   -> ST s (Int, Int, Int, Int)
-accumulateNeighbors outBuf solidBuf w h x y = go neighbors (0, 0, 0, 0)
+accumulateNeighbors outBuf solidBuf w h x y =
+  accumNeighborList outBuf solidBuf w neighbors (0, 0, 0, 0)
   where
     neighbors :: [(Int, Int)]
     neighbors =
@@ -131,18 +132,25 @@ accumulateNeighbors outBuf solidBuf w h x y = go neighbors (0, 0, 0, 0)
       , nx >= 0 && nx < w
       ]
 
-    go [] acc = return acc
-    go ((nx, ny) : rest) acc@(rs, gs, bs, c) = do
-      let nIdx = ny * w + nx
-      s <- readArray solidBuf nIdx
-      if s == 1
-        then do
-          let p = nIdx * 4
-          nr <- readArray outBuf p
-          ng <- readArray outBuf (p + 1)
-          nb <- readArray outBuf (p + 2)
-          go rest (rs + fromIntegral nr, gs + fromIntegral ng, bs + fromIntegral nb, c + 1)
-        else go rest acc
+accumNeighborList
+  :: STUArray s Int Word8
+  -> STUArray s Int Word8
+  -> Int
+  -> [(Int, Int)]
+  -> (Int, Int, Int, Int)
+  -> ST s (Int, Int, Int, Int)
+accumNeighborList _ _ _ [] acc = return acc
+accumNeighborList outBuf solidBuf w ((nx, ny) : rest) acc@(rs, gs, bs, c) = do
+  let nIdx = ny * w + nx
+  s <- readArray solidBuf nIdx
+  if s == 1
+    then do
+      let p = nIdx * 4
+      nr <- readArray outBuf p
+      ng <- readArray outBuf (p + 1)
+      nb <- readArray outBuf (p + 2)
+      accumNeighborList outBuf solidBuf w rest (rs + fromIntegral nr, gs + fromIntegral ng, bs + fromIntegral nb, c + 1)
+    else accumNeighborList outBuf solidBuf w rest acc
 
 -- | Composite an 'RGBAImage' with an 'AlphaMask' either onto a transparent canvas
 -- ('Nothing', zeroing RGB where @alpha == 0@) or over a solid backdrop ('Just' 'RGB8').

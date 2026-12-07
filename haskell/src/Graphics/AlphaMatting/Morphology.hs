@@ -55,7 +55,7 @@ shiftAlphaBoundary shiftPx mask@(AlphaMask w h srcArr)
               forM_ [0 .. h - 1] $ \y -> do
                 let yStart = max 0 (y - rad)
                     yEnd   = min (h - 1) (y + rad)
-                best <- foldExtremeST dilate horiz w x yStart yEnd
+                best <- foldExtremeST dilate horiz w x yStart yEnd (if dilate then 0 else 255)
                 writeArray out (y * w + x) best
 
             return out
@@ -65,14 +65,12 @@ pickExtreme :: Bool -> Word8 -> Word8 -> Word8
 pickExtreme True  a b = max a b
 pickExtreme False a b = min a b
 
-foldExtremeST :: Bool -> STUArray s Int Word8 -> Int -> Int -> Int -> Int -> ST s Word8
-foldExtremeST dilate arr w x yStart yEnd = go yStart (if dilate then 0 else 255)
-  where
-    go ky acc
-      | ky > yEnd = return acc
-      | otherwise = do
-          v <- readArray arr (ky * w + x)
-          go (ky + 1) (pickExtreme dilate acc v)
+foldExtremeST :: Bool -> STUArray s Int Word8 -> Int -> Int -> Int -> Int -> Word8 -> ST s Word8
+foldExtremeST dilate arr w x ky yEnd acc
+  | ky > yEnd = return acc
+  | otherwise = do
+      v <- readArray arr (ky * w + x)
+      foldExtremeST dilate arr w x (ky + 1) yEnd (pickExtreme dilate acc v)
 
 -- | Two-pass separable box-blur (triangular tent kernel) feathering over an 'AlphaMask'
 -- in O(W*H) time via a sliding integer accumulator.
@@ -95,13 +93,13 @@ featherAlphaSeparable rawRadius mask@(AlphaMask w h srcArr)
               forM_ [0 .. h - 1] $ \y -> do
                 let row = y * w
                 edge0 <- readArray cur row
-                initSum <- accumHorizInit cur row w rad (fromIntegral edge0 * (rad + 1))
+                initSum <- accumHorizInit cur row w rad 1 (fromIntegral edge0 * (rad + 1))
                 slideHoriz cur tmp row w rad kernelSize 0 initSum
 
               -- Vertical sliding accumulator pass
               forM_ [0 .. w - 1] $ \x -> do
                 edge0 <- readArray tmp x
-                initSum <- accumVertInit tmp x w h rad (fromIntegral edge0 * (rad + 1))
+                initSum <- accumVertInit tmp x w h rad 1 (fromIntegral edge0 * (rad + 1))
                 slideVert tmp dst x w h rad kernelSize 0 initSum
 
               forM_ [0 .. total - 1] $ \i -> do
@@ -111,14 +109,12 @@ featherAlphaSeparable rawRadius mask@(AlphaMask w h srcArr)
             return dst
        in AlphaMask w h outArr
 
-accumHorizInit :: STUArray s Int Word8 -> Int -> Int -> Int -> Int -> ST s Int
-accumHorizInit buf row w rad acc0 = go 1 acc0
-  where
-    go ix acc
-      | ix > rad  = return acc
-      | otherwise = do
-          v <- readArray buf (row + min (w - 1) ix)
-          go (ix + 1) (acc + fromIntegral v)
+accumHorizInit :: STUArray s Int Word8 -> Int -> Int -> Int -> Int -> Int -> ST s Int
+accumHorizInit buf row w rad ix acc
+  | ix > rad  = return acc
+  | otherwise = do
+      v <- readArray buf (row + min (w - 1) ix)
+      accumHorizInit buf row w rad (ix + 1) (acc + fromIntegral v)
 
 slideHoriz
   :: STUArray s Int Word8
@@ -134,14 +130,12 @@ slideHoriz srcBuf dstBuf row w rad kernelSize x acc
       addV <- readArray srcBuf (row + addIdx)
       slideHoriz srcBuf dstBuf row w rad kernelSize (x + 1) (acc + fromIntegral addV - fromIntegral remV)
 
-accumVertInit :: STUArray s Int Word8 -> Int -> Int -> Int -> Int -> Int -> ST s Int
-accumVertInit buf x w h rad acc0 = go 1 acc0
-  where
-    go iy acc
-      | iy > rad  = return acc
-      | otherwise = do
-          v <- readArray buf (min (h - 1) iy * w + x)
-          go (iy + 1) (acc + fromIntegral v)
+accumVertInit :: STUArray s Int Word8 -> Int -> Int -> Int -> Int -> Int -> Int -> ST s Int
+accumVertInit buf x w h rad iy acc
+  | iy > rad  = return acc
+  | otherwise = do
+      v <- readArray buf (min (h - 1) iy * w + x)
+      accumVertInit buf x w h rad (iy + 1) (acc + fromIntegral v)
 
 slideVert
   :: STUArray s Int Word8
